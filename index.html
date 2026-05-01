@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Despensa el Chiqui</title>
+
+<link rel="manifest" href="manifest.json">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body { font-family: Arial; background:#f2f2f2; padding:10px; }
+.container { background:white; padding:15px; border-radius:12px; }
+input, select { width:100%; padding:10px; margin:5px 0; }
+button { padding:10px; margin:4px 0; width:100%; border:none; border-radius:6px; }
+.btn { background:black; color:white; }
+.item { border-bottom:1px solid #ddd; padding:6px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Despensa el Chiqui</h2>
+<p style="font-size:12px;">Mercedes 91 - Tel: 3775 639628</p>
+
+<input id="cliente" placeholder="Cliente">
+<input id="producto" placeholder="Producto">
+<input id="cantidad" type="number" placeholder="Cantidad">
+<input id="precio" type="number" placeholder="Precio">
+
+<button onclick="agregarProducto()">Agregar producto</button>
+
+<div id="lista"></div>
+
+<h3 id="total">Total: $0</h3>
+
+<button class="btn" onclick="generarPDF()">Generar comprobante</button>
+</div>
+
+<script>
+let productos = [];
+
+function agregarProducto() {
+  let nombre = document.getElementById("producto").value;
+  let cantidad = +document.getElementById("cantidad").value;
+  let precio = +document.getElementById("precio").value;
+
+  if(!nombre || !cantidad || !precio) return alert("Completa todo");
+
+  productos.push({ nombre, cantidad, precio });
+  actualizar();
+}
+
+function actualizar() {
+  let lista = document.getElementById("lista");
+  lista.innerHTML = "";
+  let total = 0;
+
+  productos.forEach((p,i)=>{
+    let sub = p.cantidad * p.precio;
+    total += sub;
+
+    lista.innerHTML += `<div class="item">
+      ${p.nombre} - ${p.cantidad} x $${p.precio} = $${sub}
+    </div>`;
+  });
+
+  document.getElementById("total").innerText = "Total: $" + total;
+}
+
+function generarPDF() {
+  const { jsPDF } = window.jspdf;
+
+  let total = 0;
+  let altura = 90 + (productos.length * 12);
+  let doc = new jsPDF({ unit: "mm", format: [80, altura] });
+
+  let y = 8;
+
+  doc.setFont("courier", "bold");
+  doc.setFontSize(12);
+  doc.text("DESPENSA EL CHIQUI", 40, y, { align: "center" }); y += 5;
+
+  doc.setFont("courier", "normal");
+  doc.setFontSize(8);
+  doc.text("Mercedes 91", 40, y, { align: "center" }); y += 4;
+  doc.text("Tel: 3775 639628", 40, y, { align: "center" }); y += 6;
+
+  doc.line(5, y, 75, y); y += 4;
+
+  doc.text("Fecha: " + new Date().toLocaleString(), 5, y); y += 6;
+
+  doc.line(5, y, 75, y); y += 4;
+
+  productos.forEach(p => {
+    let sub = p.cantidad * p.precio;
+    total += sub;
+
+    doc.text(p.nombre, 5, y); y += 4;
+    doc.text(`${p.cantidad} x $${p.precio} = $${sub}`, 5, y); y += 6;
+  });
+
+  doc.line(5, y, 75, y); y += 6;
+
+  doc.setFont("courier", "bold");
+  doc.setFontSize(12);
+  doc.text("TOTAL: $" + total, 5, y);
+
+  let blob = doc.output("blob");
+  let file = new File([blob], "comprobante.pdf", { type: "application/pdf" });
+
+  if (navigator.share) {
+    navigator.share({ files: [file] });
+  } else {
+    doc.save("comprobante.pdf");
+  }
+}
+</script>
+
+</body>
+</html>
